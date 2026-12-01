@@ -74,7 +74,7 @@ a{color:var(--blue)}
 <div id="sheet" onclick="if(event.target===this)closeSheet()"><div id="sheetIn"></div></div>
 <div id="toast"></div>
 <script>
-var VERSION = 7;
+var VERSION = 8;
 var SB = 'https://cuscnpootgbzpawlbwgt.supabase.co';
 var KEY = 'sb_publishable_yYrOUI2OBp_Bn-AjIYZivA_AuBH9PtD';
 var TOKEN = '', S = null, TAB = 'clock', PREVIEW = null, BUSY = false, TICK = null;
@@ -243,7 +243,7 @@ function weekCard(p){
 function entryRow(e,opts){
   opts=opts||{};var paid=e.paid_at?'<span class="pill gray">paid</span>':'';
   var rb=e.for_who!=='ideal'?(e.reimbursed_at?' <span class="pill gray">paid back</span>':''):'';
-  return '<div class="row'+(opts.tap?' tap':'')+'"'+(opts.tap?' onclick="'+opts.tap+'"':'')+'>'+(opts.chk||'')+'<div class="f"><div><b>'+esc(what(e))+'</b> '+forPill(e.for_who)+' '+paid+rb+(e.source==='manual'?' <span class="pill gray">added by hand</span>':'')+'</div>'+
+  return '<div class="row'+(opts.tap?' tap':'')+'"'+(opts.tap?' onclick="'+opts.tap+'"':'')+'>'+(opts.chk||'')+'<div class="f"><div><b>'+esc(what(e))+'</b> '+forPill(e.for_who)+' '+paid+rb+(e.source==='manual'?' <span class="pill gray">added by hand</span>':'')+(e.ya_job?' <span class="pill">YA: '+esc(e.ya_job)+'</span>':'')+'</div>'+
     '<div class="mut sm">'+(opts.name?esc(person(e.person_id).name)+' · ':'')+tm(e.start_at)+' – '+(e.end_at?tm(e.end_at):'now')+(opts.gps?' · in '+gps(e.in_lat,e.in_lng)+(e.end_at?' · out '+gps(e.out_lat,e.out_lng):''):'')+'</div>'+
     (e.note?'<div class="sm">'+esc(e.note)+'</div>':'')+'</div><div class="n">'+f2(hrs(e))+'</div></div>';
 }
@@ -267,11 +267,25 @@ function entryForm(id,forPerson){
   sheet('<h3>'+(e?'Fix time':'Add time')+(pid!==S.me.id?' for '+esc(p.name):'')+'</h3>'+
     (admin()&&!e&&!forPerson?'<label>Person</label><select id="ef_p" onchange="EF.pid=this.value">'+S.people.filter(function(x){return x.active;}).map(function(x){return '<option value="'+x.id+'"'+(x.id===pid?' selected':'')+'>'+esc(x.name)+'</option>';}).join('')+'</select>':'')+
     '<div class="grid2"><div><label>Start</label><input id="ef_s" type="datetime-local" value="'+localInput(st)+'"></div><div><label>End</label><input id="ef_e" type="datetime-local" value="'+localInput(en)+'"></div></div>'+
-    '<div id="ef_pick">'+pickerHtml(p)+'</div><label>Note</label><textarea id="ef_n">'+esc(e?e.note||'':'')+'</textarea>'+
+    '<div id="ef_pick">'+pickerHtml(p)+'</div><label>Note</label><textarea id="ef_n">'+esc(e?e.note||'':'')+'</textarea>'+yaBlock(e)+
     (e&&e.source==='clock'?'<div class="mut sm">Clocked in '+gps(e.in_lat,e.in_lng)+' · out '+gps(e.out_lat,e.out_lng)+'</div>':'')+
     '<button class="b" onclick="saveEntry()">Save</button>'+(e?'<button class="b ghost" style="color:var(--red)" onclick="delEntry(\''+e.id+'\')">Delete this entry</button>':''));
   pickFix();
 }
+function yaBlock(e){if(!e||!admin()||e.person_id!==S.me.id)return '';
+  var h='<label>YA Hub job</label>';
+  if(e.ya_job_id)return h+'<div class="sm">On the YA Hub: <b>'+esc(e.ya_job||'a YA job')+'</b>'+(e.ya_sent_at?' <span class="mut">· sent '+dlbl(ymd(e.ya_sent_at))+'</span>':'')+'</div><div class="mut sm">Changes you save here also change it on the YA Hub.</div><div class="grid2" style="margin-top:6px"><button type="button" class="s" onclick="yaPick(\''+e.id+'\')">Change job</button><button type="button" class="s" onclick="yaUnsend(\''+e.id+'\')">Take off YA Hub</button></div>';
+  if(!e.end_at)return h+'<div class="mut sm">Clock out first, then you can send it to a YA Hub job.</div>';
+  if(e.for_who!=='ya')return h+'<div class="mut sm">To put this time on a YA Hub job, set who it\'s for to Yield Advantage and save, then open it again.</div>';
+  return h+'<button type="button" class="b alt" onclick="yaPick(\''+e.id+'\')">Send to a YA Hub job</button>';}
+function yaPick(id){toast('Getting YA Hub jobs…');rpc('ya_jobs',{p_token:TOKEN}).then(function(js){
+  var e=S.entries.filter(function(x){return x.id===id;})[0]||{},g={};(js||[]).forEach(function(j){(g[j.grp]=g[j.grp]||[]).push(j);});
+  sheet('<h3>Send to a YA Hub job</h3><div class="mut sm">'+dlbl(ymd(e.start_at))+' '+tm(e.start_at)+' – '+tm(e.end_at)+' · '+f2(hrs(e))+' h. It goes on the YA Hub under your name; later changes here follow it.</div><label>Job</label><select id="yj"><option value="">— pick a job —</option>'+
+    Object.keys(g).map(function(k){return '<optgroup label="'+esc(k)+'">'+g[k].map(function(j){return '<option value="'+j.id+'"'+(j.id===e.ya_job_id?' selected':'')+'>'+esc(j.label)+(j.billable?' $':'')+'</option>';}).join('')+'</optgroup>';}).join('')+'</select>'+
+    '<button class="b" onclick="yaSend(\''+id+'\')">Send</button>');}).catch(function(err){alert(err.message);});}
+function yaSend(id){var s=$('yj');if(!s.value)return alert('Pick a job');var lbl=s.options[s.selectedIndex].text.replace(/ \$$/,'');
+  act2('send_to_ya',{p_entry:id,p_job:s.value,p_label:lbl},'Sent to the YA Hub').then(closeSheet).catch(function(){});}
+function yaUnsend(id){if(!confirm('Take this time off the YA Hub?'))return;act2('send_to_ya',{p_entry:id,p_job:null,p_label:null},'Taken off the YA Hub').then(closeSheet).catch(function(){});}
 function pickFix(){var w=$('ef_pick');if(!w)return;var bs=w.querySelectorAll('button');for(var i=0;i<bs.length;i++){(function(b){var oc=b.getAttribute('onclick');b.setAttribute('onclick',oc.replace('pick(','pickEF('));})(bs[i]);}}
 function pickEF(k,v){PICK[k]=v;if(k==='act')PICK.proj='';$('ef_pick').innerHTML=pickerHtml(person(EF.pid));pickFix();}
 function saveEntry(){
