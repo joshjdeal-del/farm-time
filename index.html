@@ -74,7 +74,7 @@ a{color:var(--blue)}
 <div id="sheet" onclick="if(event.target===this)closeSheet()"><div id="sheetIn"></div></div>
 <div id="toast"></div>
 <script>
-var VERSION = 6;
+var VERSION = 7;
 var SB = 'https://cuscnpootgbzpawlbwgt.supabase.co';
 var KEY = 'sb_publishable_yYrOUI2OBp_Bn-AjIYZivA_AuBH9PtD';
 var TOKEN = '', S = null, TAB = 'clock', PREVIEW = null, BUSY = false, TICK = null;
@@ -201,7 +201,7 @@ function pick(k,v){var n=$('pn');if(n)PICK.note=n.value;PICK[k]=v;if(k==='act')P
 function vClock(p){
   var r=running(p.id),h='';
   if(r){
-    h+='<div class="card"><h2>On the clock '+forPill(r.for_who)+'</h2><div class="big">'+hm(hrs(r))+'</div><div style="margin:2px 0 4px"><b>'+esc(what(r))+'</b></div><div class="mut sm">Since '+tm(r.start_at)+(ymd(r.start_at)!==today()?' '+dlbl(ymd(r.start_at)):'')+' · location '+gps(r.in_lat,r.in_lng)+(PREVIEW?'':' · <a href="#" onclick="startForm();return false">Change start</a>')+'</div>'+
+    h+='<div class="card"><h2>On the clock '+forPill(r.for_who)+'</h2><div class="big">'+hm(hrs(r))+'</div><div style="margin:2px 0 4px"><b>'+esc(what(r))+'</b></div><div class="mut sm">Since '+tm(r.start_at)+(ymd(r.start_at)!==today()?' '+dlbl(ymd(r.start_at)):'')+' · location '+gps(r.in_lat,r.in_lng)+(PREVIEW?'':' · <a href="#" onclick="startForm();return false">'+(admin()?'Change start':'Ask to change start')+'</a>')+'</div>'+(r.req_start?'<div class="sm" style="margin-top:4px"><span class="pill amb">waiting for Josh</span> Asked to change the start to '+tm(r.req_start)+(ymd(r.req_start)!==today()?' '+dlbl(ymd(r.req_start)):'')+(PREVIEW?'':' · <a href="#" onclick="startCancel(\''+r.id+'\');return false">Cancel</a>')+'</div>':'')+
       '<label>Note</label><textarea id="rn" placeholder="What you\'re working on" onblur="saveNote(\''+r.id+'\')">'+esc(r.note||'')+'</textarea>'+
       '<div class="grid2"><button class="b alt" onclick="switchForm()">Switch task</button><button class="b red" onclick="outForm()">Clock out</button></div></div>';
   }else{
@@ -219,10 +219,12 @@ function switchForm(keep){if(blocked())return;var r=running(S.me.id);if(!r)retur
   sheet('<h3>Switch task</h3><div class="mut sm">Ends '+esc(what(r))+' now and starts the next one.</div><label>Note for what you just finished</label><textarea id="sw_done">'+esc(dn)+'</textarea>'+pickerHtml(S.me)+'<label>Note for the new task (optional)</label><textarea id="pn">'+esc(PICK.note)+'</textarea><button class="b" onclick="doSwitch()">Switch</button>');}
 function doSwitch(){var dn=$('sw_done').value;PICK.note=$('pn').value;if(!PICK.act)return alert('Pick what you\'re doing');closeSheet();toast('Getting location…');
   where().then(function(l){return act2('clock_switch',{p_done_note:dn,p_for:PICK.for_who,p_act:PICK.act,p_proj:PICK.proj||null,p_note:PICK.note,p_lat:l.lat==null?null:l.lat,p_lng:l.lng==null?null:l.lng,p_acc:l.acc==null?null:l.acc},'Switched');}).then(function(){PICK.note='';}).catch(function(){});}
-function startForm(){if(blocked())return;var r=running(S.me.id);if(!r)return;
-  sheet('<h3>Change start time</h3><div class="mut sm">Forgot to clock in? Set when you really started '+esc(what(r))+'. If that runs into your last entry, its end moves back to match; set the start later again and it gets that time back. The change is noted for Josh.</div><label>Started</label><input id="st_s" type="datetime-local" value="'+localInput(r.start_at)+'" max="'+localInput(new Date().toISOString())+'"><button class="b" onclick="doStart()">Save</button>');}
+function startForm(){if(blocked())return;var r=running(S.me.id);if(!r)return;var a=admin();
+  sheet('<h3>'+(a?'Change start time':'Ask to change start time')+'</h3><div class="mut sm">Forgot to clock in? Set when you really started '+esc(what(r))+'. If that runs into your last entry, its end moves back to match; set the start later again and it gets that time back.'+(a?'':' Josh has to approve it before it counts.')+'</div><label>Started</label><input id="st_s" type="datetime-local" value="'+localInput(r.req_start||r.start_at)+'" max="'+localInput(new Date().toISOString())+'"><button class="b" onclick="doStart()">'+(a?'Save':'Send to Josh')+'</button>');}
 function doStart(){var v=$('st_s').value;if(!v)return alert('Pick a start time');var d=new Date(v);if(d.getTime()>Date.now()+6e4)return alert('That start is in the future');
-  act2('set_start',{p_start:d.toISOString()},'Start time changed').then(closeSheet).catch(function(){});}
+  act2('set_start',{p_start:d.toISOString()},admin()?'Start time changed':'Sent to Josh').then(closeSheet).catch(function(){});}
+function startCancel(id){act2('start_cancel',{p_entry:id},'Request cancelled').catch(function(){});}
+function startDecide(id,ok){if(!ok&&!confirm('Deny this start time change?'))return;act2('start_decide',{p_entry:id,p_ok:ok},ok?'Approved':'Denied').catch(function(){});}
 function outForm(){if(blocked())return;var r=running(S.me.id);if(!r)return;
   sheet('<h3>Clock out</h3><div class="mut sm">'+esc(what(r))+' · '+hm(hrs(r))+'</div><label>Note</label><textarea id="on">'+esc(($('rn')&&$('rn').value)||r.note||'')+'</textarea><button class="b red" onclick="doOut()">Clock out</button>');}
 function doOut(){var n=$('on').value;closeSheet();toast('Getting location…');
@@ -324,6 +326,9 @@ function payDone(end){act2('set_setting',{p_key:'payroll_done',p_value:{end:end}
 function vTeam(){
   var h=payCard(),on=S.entries.filter(function(e){return !e.end_at;});
   h+='<div class="card"><h2>Right now <span class="pill">'+on.length+' on the clock</span></h2>'+(on.length?on.map(function(e){return '<div class="row"><div class="f"><b>'+esc(person(e.person_id).name)+'</b> '+forPill(e.for_who)+'<div class="sm">'+esc(what(e))+'</div><div class="mut sm">Since '+tm(e.start_at)+' · '+gps(e.in_lat,e.in_lng,e.in_acc)+'</div>'+(e.note?'<div class="sm">'+esc(e.note)+'</div>':'')+'</div><div class="n">'+hm(hrs(e))+'</div></div>';}).join(''):'<div class="mut">Nobody is clocked in</div>')+'</div>';
+  var rq=S.entries.filter(function(e){return e.req_start;});
+  if(rq.length)h+='<div class="card"><h2>Start time changes to approve <span class="pill amb">'+rq.length+'</span></h2>'+rq.map(function(e){return '<div class="row"><div class="f"><b>'+esc(person(e.person_id).name)+'</b> · '+esc(what(e))+'<div class="sm">Start '+dlbl(ymd(e.start_at))+' '+tm(e.start_at)+' <b>→</b> '+(ymd(e.req_start)!==ymd(e.start_at)?dlbl(ymd(e.req_start))+' ':'')+tm(e.req_start)+(e.end_at?' · now clocked out '+tm(e.end_at):' · still on the clock')+'</div><div class="mut sm">Asked '+dlbl(ymd(e.req_at))+' '+tm(e.req_at)+'. If it runs into their last entry, that entry\'s end moves back to match.</div>'+
+      '<div class="grid2" style="margin-top:6px"><button class="s" onclick="startDecide(\''+e.id+'\',true)">Approve</button><button class="s" onclick="startDecide(\''+e.id+'\',false)">Deny</button></div></div></div>';}).join('')+'</div>';
   var ws=weekStart(today()),pw=addDays(ws,-7),ot=+(S.settings.ot_hours||48),rows='';
   S.people.filter(function(p){return p.active;}).forEach(function(p){var a=0,b=0;mine(p.id).forEach(function(e){var w=weekStart(ymd(e.start_at));if(w===ws)a+=hrs(e);else if(w===pw)b+=hrs(e);});
     rows+='<div class="row tap" onclick="LED.person=\''+p.id+'\';go(\'hours\')"><div class="f"><b>'+esc(p.name)+'</b>'+(running(p.id)?' <span class="pill">on</span>':'')+'</div><div class="n" style="width:80px;text-align:right">'+f2(a)+(a>ot?' <span class="pill amb">OT</span>':'')+'</div><div class="n mut" style="width:70px;text-align:right">'+f2(b)+'</div></div>';});
