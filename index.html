@@ -74,7 +74,7 @@ a{color:var(--blue)}
 <div id="sheet" onclick="if(event.target===this)closeSheet()"><div id="sheetIn"></div></div>
 <div id="toast"></div>
 <script>
-var VERSION = 5;
+var VERSION = 6;
 var SB = 'https://cuscnpootgbzpawlbwgt.supabase.co';
 var KEY = 'sb_publishable_yYrOUI2OBp_Bn-AjIYZivA_AuBH9PtD';
 var TOKEN = '', S = null, TAB = 'clock', PREVIEW = null, BUSY = false, TICK = null;
@@ -220,7 +220,7 @@ function switchForm(keep){if(blocked())return;var r=running(S.me.id);if(!r)retur
 function doSwitch(){var dn=$('sw_done').value;PICK.note=$('pn').value;if(!PICK.act)return alert('Pick what you\'re doing');closeSheet();toast('Getting location…');
   where().then(function(l){return act2('clock_switch',{p_done_note:dn,p_for:PICK.for_who,p_act:PICK.act,p_proj:PICK.proj||null,p_note:PICK.note,p_lat:l.lat==null?null:l.lat,p_lng:l.lng==null?null:l.lng,p_acc:l.acc==null?null:l.acc},'Switched');}).then(function(){PICK.note='';}).catch(function(){});}
 function startForm(){if(blocked())return;var r=running(S.me.id);if(!r)return;
-  sheet('<h3>Change start time</h3><div class="mut sm">Forgot to clock in? Set when you really started '+esc(what(r))+'. The change is noted for Josh.</div><label>Started</label><input id="st_s" type="datetime-local" value="'+localInput(r.start_at)+'" max="'+localInput(new Date().toISOString())+'"><button class="b" onclick="doStart()">Save</button>');}
+  sheet('<h3>Change start time</h3><div class="mut sm">Forgot to clock in? Set when you really started '+esc(what(r))+'. If that runs into your last entry, its end moves back to match; set the start later again and it gets that time back. The change is noted for Josh.</div><label>Started</label><input id="st_s" type="datetime-local" value="'+localInput(r.start_at)+'" max="'+localInput(new Date().toISOString())+'"><button class="b" onclick="doStart()">Save</button>');}
 function doStart(){var v=$('st_s').value;if(!v)return alert('Pick a start time');var d=new Date(v);if(d.getTime()>Date.now()+6e4)return alert('That start is in the future');
   act2('set_start',{p_start:d.toISOString()},'Start time changed').then(closeSheet).catch(function(){});}
 function outForm(){if(blocked())return;var r=running(S.me.id);if(!r)return;
