@@ -74,7 +74,7 @@ a{color:var(--blue)}
 <div id="sheet" onclick="if(event.target===this)closeSheet()"><div id="sheetIn"></div></div>
 <div id="toast"></div>
 <script>
-var VERSION = 4;
+var VERSION = 5;
 var SB = 'https://cuscnpootgbzpawlbwgt.supabase.co';
 var KEY = 'sb_publishable_yYrOUI2OBp_Bn-AjIYZivA_AuBH9PtD';
 var TOKEN = '', S = null, TAB = 'clock', PREVIEW = null, BUSY = false, TICK = null;
@@ -201,7 +201,7 @@ function pick(k,v){var n=$('pn');if(n)PICK.note=n.value;PICK[k]=v;if(k==='act')P
 function vClock(p){
   var r=running(p.id),h='';
   if(r){
-    h+='<div class="card"><h2>On the clock '+forPill(r.for_who)+'</h2><div class="big">'+hm(hrs(r))+'</div><div style="margin:2px 0 4px"><b>'+esc(what(r))+'</b></div><div class="mut sm">Since '+tm(r.start_at)+(ymd(r.start_at)!==today()?' '+dlbl(ymd(r.start_at)):'')+' · location '+gps(r.in_lat,r.in_lng)+'</div>'+
+    h+='<div class="card"><h2>On the clock '+forPill(r.for_who)+'</h2><div class="big">'+hm(hrs(r))+'</div><div style="margin:2px 0 4px"><b>'+esc(what(r))+'</b></div><div class="mut sm">Since '+tm(r.start_at)+(ymd(r.start_at)!==today()?' '+dlbl(ymd(r.start_at)):'')+' · location '+gps(r.in_lat,r.in_lng)+(PREVIEW?'':' · <a href="#" onclick="startForm();return false">Change start</a>')+'</div>'+
       '<label>Note</label><textarea id="rn" placeholder="What you\'re working on" onblur="saveNote(\''+r.id+'\')">'+esc(r.note||'')+'</textarea>'+
       '<div class="grid2"><button class="b alt" onclick="switchForm()">Switch task</button><button class="b red" onclick="outForm()">Clock out</button></div></div>';
   }else{
@@ -219,6 +219,10 @@ function switchForm(keep){if(blocked())return;var r=running(S.me.id);if(!r)retur
   sheet('<h3>Switch task</h3><div class="mut sm">Ends '+esc(what(r))+' now and starts the next one.</div><label>Note for what you just finished</label><textarea id="sw_done">'+esc(dn)+'</textarea>'+pickerHtml(S.me)+'<label>Note for the new task (optional)</label><textarea id="pn">'+esc(PICK.note)+'</textarea><button class="b" onclick="doSwitch()">Switch</button>');}
 function doSwitch(){var dn=$('sw_done').value;PICK.note=$('pn').value;if(!PICK.act)return alert('Pick what you\'re doing');closeSheet();toast('Getting location…');
   where().then(function(l){return act2('clock_switch',{p_done_note:dn,p_for:PICK.for_who,p_act:PICK.act,p_proj:PICK.proj||null,p_note:PICK.note,p_lat:l.lat==null?null:l.lat,p_lng:l.lng==null?null:l.lng,p_acc:l.acc==null?null:l.acc},'Switched');}).then(function(){PICK.note='';}).catch(function(){});}
+function startForm(){if(blocked())return;var r=running(S.me.id);if(!r)return;
+  sheet('<h3>Change start time</h3><div class="mut sm">Forgot to clock in? Set when you really started '+esc(what(r))+'. The change is noted for Josh.</div><label>Started</label><input id="st_s" type="datetime-local" value="'+localInput(r.start_at)+'" max="'+localInput(new Date().toISOString())+'"><button class="b" onclick="doStart()">Save</button>');}
+function doStart(){var v=$('st_s').value;if(!v)return alert('Pick a start time');var d=new Date(v);if(d.getTime()>Date.now()+6e4)return alert('That start is in the future');
+  act2('set_start',{p_start:d.toISOString()},'Start time changed').then(closeSheet).catch(function(){});}
 function outForm(){if(blocked())return;var r=running(S.me.id);if(!r)return;
   sheet('<h3>Clock out</h3><div class="mut sm">'+esc(what(r))+' · '+hm(hrs(r))+'</div><label>Note</label><textarea id="on">'+esc(($('rn')&&$('rn').value)||r.note||'')+'</textarea><button class="b red" onclick="doOut()">Clock out</button>');}
 function doOut(){var n=$('on').value;closeSheet();toast('Getting location…');
