@@ -74,7 +74,7 @@ a{color:var(--blue)}
 <div id="sheet" onclick="if(event.target===this)closeSheet()"><div id="sheetIn"></div></div>
 <div id="toast"></div>
 <script>
-var VERSION = 9;
+var VERSION = 10;
 var SB = 'https://cuscnpootgbzpawlbwgt.supabase.co';
 var KEY = 'sb_publishable_yYrOUI2OBp_Bn-AjIYZivA_AuBH9PtD';
 var TOKEN = '', S = null, TAB = 'clock', PREVIEW = null, BUSY = false, TICK = null;
@@ -271,7 +271,7 @@ function entryForm(id,forPerson){
     '<div class="grid2"><div><label>Start</label><input id="ef_s" type="datetime-local" value="'+localInput(st)+'"></div><div><label>End</label><input id="ef_e" type="datetime-local" value="'+localInput(en)+'"></div></div>'+
     '<div id="ef_pick">'+pickerHtml(p)+'</div><label>Note</label><textarea id="ef_n">'+esc(e?e.note||'':'')+'</textarea>'+yaBlock(e)+
     (e&&e.source==='clock'?'<div class="mut sm">Clocked in '+gps(e.in_lat,e.in_lng)+' · out '+gps(e.out_lat,e.out_lng)+'</div>':'')+
-    '<button class="b" onclick="saveEntry()">Save</button>'+(e?'<button class="b ghost" style="color:var(--red)" onclick="delEntry(\''+e.id+'\')">Delete this entry</button>':''));
+    '<button class="b" onclick="saveEntry()">Save</button>'+reopenBtn(e)+(e?'<button class="b ghost" style="color:var(--red)" onclick="delEntry(\''+e.id+'\')">Delete this entry</button>':''));
   pickFix();
 }
 function yaBlock(e){if(!e||!admin()||e.person_id!==S.me.id)return '';
@@ -295,6 +295,15 @@ function saveEntry(){
   var p=$('ef_p')?$('ef_p').value:EF.pid;
   act2('save_entry',{e:{id:EF.id,person_id:p,start_at:new Date(s).toISOString(),end_at:new Date(e).toISOString(),for_who:PICK.for_who,activity_id:PICK.act,project_id:PICK.proj||'',note:$('ef_n').value}},'Saved').then(closeSheet).catch(function(){});
 }
+/* Undo a clock-out (admins): only the person's latest entry, nothing running, not paid. The database checks the same. */
+function canReopen(e){if(!e||!e.end_at||!admin()||PREVIEW||e.paid_at||e.reimbursed_at)return false;if(running(e.person_id))return false;
+  if(new Date(e.start_at)<new Date(Date.now()-864e5))return false;
+  return !S.entries.some(function(x){return x.person_id===e.person_id&&x.id!==e.id&&x.start_at>=e.end_at;});}
+function reopenBtn(e){return canReopen(e)?'<button class="b alt" onclick="reopenEntry(\''+e.id+'\')">Still clocked in (undo clock-out)</button>':'';}
+function reopenEntry(id){var e=S.entries.filter(function(x){return x.id===id;})[0];if(!e)return;
+  var who=e.person_id===S.me.id?'You go':person(e.person_id).name+' goes';
+  if(!confirm(who+' back on the clock from '+tm(e.start_at)+', still going. The '+tm(e.end_at)+' clock-out is removed.'+(e.ya_job_id?' It also comes off the YA Hub job.':'')))return;
+  act2('reopen_entry',{p_id:id},'Back on the clock').then(closeSheet).catch(function(){});}
 function delEntry(id){if(!confirm('Delete this entry?'))return;act2('delete_entry',{p_id:id},'Deleted').then(closeSheet).catch(function(){});}
 
 function stubsCard(p){
@@ -360,7 +369,7 @@ function vTeam(){
 function logRow(l){
   var who=esc(person(l.person_id).name),by=l.by_id&&l.by_id!==l.person_id?' (by '+esc(person(l.by_id).name)+')':'';
   var d=function(e){return e?dlbl(ymd(e.start_at))+' '+tm(e.start_at)+'–'+(e.end_at?tm(e.end_at):'')+' '+esc(what(e))+(e.for_who!=='ideal'?' ['+FOR[e.for_who]+']':''):'';};
-  var t=l.action==='add'?'added '+d(l.after):l.action==='delete'?'deleted '+d(l.before):l.action==='change'?'changed '+d(l.before)+' <b>→</b> '+d(l.after):esc((l.after&&l.after.note)||l.action);
+  var t=l.action==='add'?'added '+d(l.after):l.action==='delete'?'deleted '+d(l.before):l.action==='change'?'changed '+d(l.before)+' <b>→</b> '+d(l.after):l.action==='reopen'?'undid the clock-out on '+d(l.before)+' (back on the clock)':esc((l.after&&l.after.note)||l.action);
   return '<div class="row"><div class="f sm"><b>'+who+'</b>'+by+' '+t+'</div><div class="mut sm" style="white-space:nowrap">'+dlbl(ymd(l.at))+' '+tm(l.at)+'</div></div>';
 }
 
