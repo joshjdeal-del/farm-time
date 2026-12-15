@@ -74,7 +74,7 @@ a{color:var(--blue)}
 <div id="sheet" onclick="if(event.target===this)closeSheet()"><div id="sheetIn"></div></div>
 <div id="toast"></div>
 <script>
-var VERSION = 10;
+var VERSION = 11;
 var SB = 'https://cuscnpootgbzpawlbwgt.supabase.co';
 var KEY = 'sb_publishable_yYrOUI2OBp_Bn-AjIYZivA_AuBH9PtD';
 var TOKEN = '', S = null, TAB = 'clock', PREVIEW = null, BUSY = false, TICK = null;
@@ -212,15 +212,16 @@ function vClock(p){
   h+=weekCard(p)+myHours(p)+stubsCard(p);
   return h;
 }
-function saveNote(id){if(PREVIEW)return;var r=running(S.me.id),v=$('rn')?$('rn').value:'';if(!r||r.id!==id||v===(r.note||''))return;r.note=v;rpc('set_note',{p_token:TOKEN,p_note:v}).catch(function(){});}
+var NOTEP=Promise.resolve();
+function saveNote(id){if(PREVIEW)return NOTEP;var r=running(S.me.id),v=$('rn')?$('rn').value:'';if(!r||r.id!==id||v===(r.note||''))return NOTEP;r.note=v;NOTEP=rpc('set_note',{p_token:TOKEN,p_note:v}).catch(function(){});return NOTEP;}
 function clockIn(){if(blocked())return;PICK.note=$('pn')?$('pn').value:'';if(!PICK.act)return alert('Pick what you\'re doing');toast('Getting location…');
   where().then(function(l){return act2('clock_in',{p_for:PICK.for_who,p_act:PICK.act,p_proj:PICK.proj||null,p_note:PICK.note,p_lat:l.lat==null?null:l.lat,p_lng:l.lng==null?null:l.lng,p_acc:l.acc==null?null:l.acc},l.lat==null?'Clocked in (location not allowed)':'Clocked in');}).then(function(){PICK.note='';}).catch(function(){});}
 function switchForm(keep){if(blocked())return;var r=running(S.me.id);if(!r)return;
   if(!keep){PICK={for_who:r.for_who,act:'',proj:'',note:''};}
   var dn=$('sw_done')?$('sw_done').value:(r.note||'');
   sheet('<h3>Switch task</h3><div class="mut sm">Ends '+esc(what(r))+' now and starts the next one.</div><label>Note for what you just finished</label><textarea id="sw_done">'+esc(dn)+'</textarea>'+pickerHtml(S.me)+'<label>Note for the new task (optional)</label><textarea id="pn">'+esc(PICK.note)+'</textarea><button class="b" onclick="doSwitch()">Switch</button>');}
-function doSwitch(){var dn=$('sw_done').value;PICK.note=$('pn').value;if(!PICK.act)return alert('Pick what you\'re doing');closeSheet();toast('Getting location…');
-  where().then(function(l){return act2('clock_switch',{p_done_note:dn,p_for:PICK.for_who,p_act:PICK.act,p_proj:PICK.proj||null,p_note:PICK.note,p_lat:l.lat==null?null:l.lat,p_lng:l.lng==null?null:l.lng,p_acc:l.acc==null?null:l.acc},'Switched');}).then(function(){PICK.note='';}).catch(function(){});}
+function doSwitch(){var dn=$('sw_done').value;PICK.note=$('pn').value;if(!PICK.act)return alert('Pick what you\'re doing');closeSheet();if($('rn'))$('rn').value='';toast('Getting location…');
+  NOTEP.then(where).then(function(l){return act2('clock_switch',{p_done_note:dn,p_for:PICK.for_who,p_act:PICK.act,p_proj:PICK.proj||null,p_note:PICK.note,p_lat:l.lat==null?null:l.lat,p_lng:l.lng==null?null:l.lng,p_acc:l.acc==null?null:l.acc},'Switched');}).then(function(){PICK.note='';}).catch(function(){});}
 function startForm(){if(blocked())return;var r=running(S.me.id);if(!r)return;var a=admin();
   sheet('<h3>'+(a?'Change start time':'Ask to change start time')+'</h3><div class="mut sm">Forgot to clock in? Set when you really started '+esc(what(r))+'. If that runs into your last entry, its end moves back to match; set the start later again and it gets that time back.'+(a?'':' Josh has to approve it before it counts.')+'</div><label>Started</label><input id="st_s" type="datetime-local" value="'+localInput(r.req_start||r.start_at)+'" max="'+localInput(new Date().toISOString())+'"><button class="b" onclick="doStart()">'+(a?'Save':'Send to Josh')+'</button>');}
 function doStart(){var v=$('st_s').value;if(!v)return alert('Pick a start time');var d=new Date(v);if(d.getTime()>Date.now()+6e4)return alert('That start is in the future');
