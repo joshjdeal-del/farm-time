@@ -74,7 +74,7 @@ a{color:var(--blue)}
 <div id="sheet" onclick="if(event.target===this)closeSheet()"><div id="sheetIn"></div></div>
 <div id="toast"></div>
 <script>
-var VERSION = 11;
+var VERSION = 12;
 var SB = 'https://cuscnpootgbzpawlbwgt.supabase.co';
 var KEY = 'sb_publishable_yYrOUI2OBp_Bn-AjIYZivA_AuBH9PtD';
 var TOKEN = '', S = null, TAB = 'clock', PREVIEW = null, BUSY = false, TICK = null;
@@ -255,7 +255,8 @@ function myHours(p){
   var lim=es.slice(0,150);
   lim.forEach(function(e){var d=ymd(e.start_at),w=weekStart(d);
     if(w!==wk){wk=w;var t=0;es.forEach(function(x){if(weekStart(ymd(x.start_at))===w)t+=hrs(x);});h+='<div class="wk"><span>Week of '+dlbl(w)+'</span><span>'+f2(t)+' h</span></div>';day='';}
-    if(d!==day){day=d;h+='<div class="sm" style="font-weight:600;margin-top:8px">'+dlong(d)+'</div>';}
+    if(d!==day){day=d;var dt=0,dn=0,run=false;mine(p.id).forEach(function(x){if(ymd(x.start_at)===d){dt+=hrs(x);dn++;if(!x.end_at)run=true;}});
+      h+='<div class="sm" style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:10px;padding:5px 8px;background:var(--g2);border-radius:8px"><b>'+dlong(d)+'</b><span>'+(dn>1?'<span class="mut">'+dn+' entries · </span>':'')+(run?'<span class="mut">so far </span>':'')+'<b>'+f2(dt)+' h</b></span></div>';}
     h+=entryRow(e,{tap:PREVIEW?'':'entryForm(\''+e.id+'\')'});});
   return '<div class="card" data-k="'+(PREVIEW?'pv':'me')+'-hours"><h2>My hours <button class="s" onclick="entryForm(\'\')">+ Add time</button></h2>'+(h||'<div class="mut">No time yet</div>')+
     (es.length>150?'<div class="mut sm" style="margin-top:8px">Showing the latest 150 entries.</div>':'')+'<div class="mut sm" style="margin-top:10px">Tap an entry to fix it. Changes are noted for Josh. Paid time can only be changed by Josh.</div></div>';
