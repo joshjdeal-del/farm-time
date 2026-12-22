@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quad 2 options</title>
+<meta name="claude:search" content="A password-protected one-page comparison of four ways to handle a farm tractor: keep and refinance it, or trade it for one of three other track tractors. After the password is entered it shows cost per hour as bars, a side-by-side table of the deals and payments, and quotes still pending. Styled like a newspaper leader page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#eef2f4);--mut:light-dark(#555,#a9b6bd);--red:light-dark(#e3120b,#ff5a4f);--sl:light-dark(#2e6f8e,#7fb6d1);--pan:light-dark(#e3ecf0,#1a2830);--rule:light-dark(#cfd8dd,#2c3d47);--win:light-dark(#d9efe0,#173a26);--pend:light-dark(#ffe3c4,#4a3316)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.08;margin:0}
+.w{max-width:1240px;margin:0 auto;padding:0 18px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="locked">
+<style>
+#lock{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;padding:18px;z-index:9}
+#lock form{width:min(100%,380px);border-top:6px solid var(--red);padding-top:18px}
+#lock h1{font-size:32px;margin:0 0 8px}
+#lock p{color:var(--mut);margin:0 0 16px}
+#lock input{width:100%;font:16px Inter,system-ui,sans-serif;padding:12px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
+#lock button{margin-top:10px;width:100%;min-height:44px;font:700 16px Inter,system-ui,sans-serif;background:var(--red);color:#fff;border:0;cursor:pointer}
+#lock input:focus,#lock button:focus{outline:3px solid var(--sl);outline-offset:2px}
+#err{color:var(--red);min-height:1.4em;margin-top:8px;font-size:14px}
+body.locked>*:not(#lock){visibility:hidden}
+</style>
+<div id="lock"><form id="f" autocomplete="off">
+<h1>Quad 2 options</h1><p>Enter the password to see the comparison.</p>
+<input id="pw" type="password" aria-label="Password" placeholder="Password" autocomplete="off">
+<button type="submit">Open</button><div id="err" role="alert"></div></form></div>
+
+
+<style>
+.top{border-top:6px solid var(--red)}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:700;font-size:13px;padding:4px 10px}
+header{padding:18px 0 8px}
+h1{font-size:clamp(30px,5vw,48px);margin:14px 0 10px;max-width:22ch}
+.dek{color:var(--mut);font-size:17px;max-width:70ch;margin:0}
+.dek b{color:var(--ink)}
+</style>
+<div class="top"></div>
+<header class="w">
+  <span class="tab">Ideal Farms · Quad 2 decision</span>
+  <h1 id="h1"></h1>
+  <p class="dek" id="dek"></p>
+</header>
+
+<style>
+.bars{padding:22px 0 26px;border-bottom:1px solid var(--rule)}
+.bars h2{font-size:22px;margin-bottom:14px}
+.row{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:12px;align-items:center;padding:7px 0}
+.row .n{font-weight:600;font-size:15px}
+.row .n small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+.track{background:var(--pan);height:34px;position:relative}
+.fill{height:100%;background:var(--sl);display:flex;align-items:center;justify-content:flex-end;padding-right:10px;color:#fff;font-weight:700;font-size:15px;white-space:nowrap}
+.fill.best{background:var(--red)}
+.note{color:var(--mut);font-size:13px;margin:10px 0 0}
+@media(max-width:600px){.row{grid-template-columns:1fr;gap:4px}}
+</style>
+<section class="w bars">
+  <h2>Estimated cost per hour over 5 years</h2>
+  <div id="bars"></div>
+  <p class="note">Lower is better. 5-year cost = trade difference + Quad 2's value today − value in 5 years + loan interest, plus repairs and tracks if kept, over 2,625 hours (525 a year).</p>
+</section>
+
+<style>
+.tbl{padding:24px 0}
+.tbl h2{font-size:22px;margin-bottom:12px}
+table{border-collapse:collapse;width:100%;min-width:820px;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:7px 9px;border-bottom:1px solid var(--rule)}
+thead th{background:var(--ink);color:var(--bg);font-size:14px}
+tbody th{font-weight:600;width:15%}
+tr.sec th{background:var(--pan);color:var(--sl);font-size:13px;padding:6px 9px}
+tr.key td,tr.key th{font-weight:700;font-size:15px}
+tr.key td{background:light-dark(#fff4d6,#3a3216)}
+td.win{background:var(--win)!important}
+td.pend{background:var(--pend);font-weight:600}
+.hint{display:none;color:var(--mut);font-size:13px;margin:0 0 8px}
+@media(max-width:900px){.hint{display:block}}
+</style>
+<section class="w tbl">
+  <h2>Side by side</h2>
+  <p class="hint">Swipe the table sideways to see all four.</p>
+  <div class="scroll">
+  <table id="t">
+    <thead><tr><th></th><th>Keep Quad 2<br><small>Bell refinance</small></th><th>New Holland T9.655<br><small>Titan, with discount, 2-yr interest waiver</small></th><th>Versatile 620DT<br><small>Titan Graceville</small></th><th>Versatile 580DT<br><small>Ziegler</small></th></tr></thead>
+    <tbody></tbody>
+  </table>
+  </div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:22px 36px;padding:6px 0 30px;border-top:3px solid var(--ink)}
+.two h2{font-size:22px;margin:16px 0 8px}
+.two ul{margin:0;padding-left:18px}
+.two li{margin:0 0 8px}
+footer{background:var(--pan);padding:14px 0;font-size:13px;color:var(--mut)}
+</style>
+<section class="w two">
+  <div>
+    <h2>What it comes down to</h2>
+    <ul id="down"></ul>
+  </div>
+  <div>
+    <h2>Still waiting on</h2>
+    <ul id="todo"></ul>
+  </div>
+</section>
+<footer><div class="w">Estimates for planning only. Values in 5 years are 90% of dealer asking prices on similar tractors today (Quad 2's from auction sales). Fuel, insurance and normal maintenance are left out. Prepared Dec 21, 2026.</div></footer>
+
+<script>
+{
+const E={"s": "chxytMbjf+O0SiPl5fjHyg==", "i": "WMsBUDF+00hx+5yj", "c": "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", "n": 250000};
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+function show(P){
+const {B,R,D,T}=P;
+document.getElementById('h1').textContent=P.h1;
+document.getElementById('dek').innerHTML=P.dek;
+const max=150;
+const esc0=1;const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+document.getElementById('bars').innerHTML=B.map(([n,s,v,b])=>`<div class="row"><div class="n">${esc(n)}<small>${esc(s)}</small></div><div class="track"><div class="fill${b?' best':''}" style="width:${v/max*100}%">$${v}/hr</div></div></div>`).join('');
+
+const cell=c=>Array.isArray(c)?`<td class="${c[1]}">${esc(c[0])}</td>`:`<td>${esc(c)}</td>`;
+document.querySelector('#t tbody').innerHTML=R.map(r=>{
+ if(r[0]==="sec")return `<tr class="sec"><th colspan="5">${esc(r[1])}</th></tr>`;
+ if(r[0]==="key")return `<tr class="key"><th>${esc(r[1])}</th>${r.slice(2).map(cell).join('')}</tr>`;
+ return `<tr><th>${esc(r[0])}</th>${r.slice(1).map(cell).join('')}</tr>`;}).join('');
+
+document.getElementById('down').innerHTML=D.map(x=>`<li>${x}</li>`).join('');
+document.getElementById('todo').innerHTML=T.map(x=>`<li>${x}</li>`).join('');
+document.body.classList.remove('locked');document.getElementById('lock').remove();
+}
+async function open(pw){
+const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(E.s),iterations:E.n,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(E.i)},key,b64(E.c));
+return JSON.parse(new TextDecoder().decode(pt));
+}
+document.getElementById('f').addEventListener('submit',async e=>{
+e.preventDefault();const err=document.getElementById('err');err.textContent='Checking…';
+try{show(await open(document.getElementById('pw').value.trim()));}catch(x){err.textContent='That password didn\'t work. Try again.';}
+});
+document.getElementById('pw').focus();
+}
+</script>
+</body>
+</html>
