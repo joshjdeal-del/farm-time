@@ -78,7 +78,7 @@ a{color:var(--blue)}
 <div id="sheet" onclick="if(event.target===this)closeSheet()"><div id="sheetIn"></div></div>
 <div id="toast"></div>
 <script>
-var VERSION = 14;
+var VERSION = 15;
 var SB = 'https://cuscnpootgbzpawlbwgt.supabase.co';
 var KEY = 'sb_publishable_yYrOUI2OBp_Bn-AjIYZivA_AuBH9PtD';
 var TOKEN = '', S = null, TAB = 'clock', PREVIEW = null, BUSY = false, TICK = null;
@@ -216,11 +216,21 @@ function blocked(){if(PREVIEW){toast('This is a preview. Nothing changes.');retu
 function pickerHtml(p,pre){
   pre=pre||PICK;var acts=actsFor(p);if(!pre.act&&acts.length)pre.act=acts[0].id;
   var ps=projsFor(p,pre.act);if(pre.proj&&!ps.some(function(x){return x.id===pre.proj;}))pre.proj='';
-  return '<label>Who it\'s for</label><div class="chips for">'+['ideal','dealag','ya'].concat(fits('office',p.scope)||ORGS.indexOf(pre.for_who)>=0?ORGS:[]).map(function(f){return '<button type="button" class="'+f+(pre.for_who===f?' on':'')+'" onclick="pick(\'for_who\',\''+f+'\')">'+FOR[f]+'</button>';}).join('')+'</div>'+
+  var crew=p.role==='worker';
+  return '<label>Who it\'s for</label><div class="chips for">'+(crew&&pre.for_who!=='ya'?['ideal','dealag']:['ideal','dealag','ya']).concat(fits('office',p.scope)||ORGS.indexOf(pre.for_who)>=0?ORGS:[]).map(function(f){return '<button type="button" class="'+f+(pre.for_who===f?' on':'')+'" onclick="pick(\'for_who\',\''+f+'\')">'+FOR[f]+'</button>';}).join('')+'</div>'+
     '<label>What you\'re doing</label><div class="chips">'+acts.map(function(a){return '<button type="button" class="'+(pre.act===a.id?'on':'')+'" onclick="pick(\'act\',\''+a.id+'\')">'+esc(a.name)+'</button>';}).join('')+'</div>'+
-    (ps.length?'<label>Project (optional)</label><select onchange="PICK.proj=this.value"><option value="">None</option>'+ps.map(function(x){return '<option value="'+x.id+'"'+(pre.proj===x.id?' selected':'')+'>'+esc(x.name)+'</option>';}).join('')+'</select>':'');
+    (ps.length?'<label>'+(crew?'Job':'Project (optional)')+'</label><select onchange="PICK.proj=this.value"><option value="">'+(crew?'Pick the job':'None')+'</option>'+ps.map(function(x){return '<option value="'+x.id+'"'+(pre.proj===x.id?' selected':'')+'>'+esc(x.name)+'</option>';}).join('')+'</select>':'');
 }
 function pick(k,v){var n=$('pn');if(n)PICK.note=n.value;PICK[k]=v;if(k==='act')PICK.proj='';if($('sheet').style.display==='flex')switchForm(true);else render();}
+
+/* The crew has to name the job so hours can be split out later; "Other" needs a note. */
+function pickBad(note){
+  if(!PICK.act){alert('Pick what you\'re doing');return true;}
+  if(admin())return false;
+  if(!PICK.proj&&projsFor(S.me,PICK.act).some(function(x){return x.activity_id;})){alert('Pick the job too');return true;}
+  var j=proj(PICK.proj);if(j&&j.name==='Other'&&!String(note||'').trim()){alert('Add a note saying what the work is');return true;}
+  return false;
+}
 
 /* ---------- my clock ---------- */
 function vClock(p){
@@ -237,13 +247,13 @@ function vClock(p){
 }
 var NOTEP=Promise.resolve();
 function saveNote(id){if(PREVIEW)return NOTEP;var r=running(S.me.id),v=$('rn')?$('rn').value:'';if(!r||r.id!==id||v===(r.note||''))return NOTEP;r.note=v;NOTEP=rpc('set_note',{p_token:TOKEN,p_note:v}).catch(function(){});return NOTEP;}
-function clockIn(){if(blocked())return;PICK.note=$('pn')?$('pn').value:'';if(!PICK.act)return alert('Pick what you\'re doing');toast('Getting location…');
+function clockIn(){if(blocked())return;PICK.note=$('pn')?$('pn').value:'';if(pickBad(PICK.note))return;toast('Getting location…');
   where().then(function(l){return act2('clock_in',{p_for:PICK.for_who,p_act:PICK.act,p_proj:PICK.proj||null,p_note:PICK.note,p_lat:l.lat==null?null:l.lat,p_lng:l.lng==null?null:l.lng,p_acc:l.acc==null?null:l.acc},l.lat==null?'Clocked in (location not allowed)':'Clocked in');}).then(function(){PICK.note='';}).catch(function(){});}
 function switchForm(keep){if(blocked())return;var r=running(S.me.id);if(!r)return;
   if(!keep){PICK={for_who:r.for_who,act:'',proj:'',note:''};}
   var dn=$('sw_done')?$('sw_done').value:(r.note||'');
   sheet('<h3>Switch task</h3><div class="mut sm">Ends '+esc(what(r))+' now and starts the next one.</div><label>Note for what you just finished</label><textarea id="sw_done">'+esc(dn)+'</textarea>'+pickerHtml(S.me)+'<label>Note for the new task (optional)</label><textarea id="pn">'+esc(PICK.note)+'</textarea><button class="b" onclick="doSwitch()">Switch</button>');}
-function doSwitch(){var dn=$('sw_done').value;PICK.note=$('pn').value;if(!PICK.act)return alert('Pick what you\'re doing');closeSheet();if($('rn'))$('rn').value='';toast('Getting location…');
+function doSwitch(){var dn=$('sw_done').value;PICK.note=$('pn').value;if(pickBad(PICK.note))return;closeSheet();if($('rn'))$('rn').value='';toast('Getting location…');
   NOTEP.then(where).then(function(l){return act2('clock_switch',{p_done_note:dn,p_for:PICK.for_who,p_act:PICK.act,p_proj:PICK.proj||null,p_note:PICK.note,p_lat:l.lat==null?null:l.lat,p_lng:l.lng==null?null:l.lng,p_acc:l.acc==null?null:l.acc},'Switched');}).then(function(){PICK.note='';}).catch(function(){});}
 function startForm(){if(blocked())return;var r=running(S.me.id);if(!r)return;var a=admin();
   sheet('<h3>'+(a?'Change start time':'Ask to change start time')+'</h3><div class="mut sm">Forgot to clock in? Set when you really started '+esc(what(r))+'. If that runs into your last entry, its end moves back to match; set the start later again and it gets that time back.'+(a?'':' Josh has to approve it before it counts.')+'</div><label>Started</label><input id="st_s" type="datetime-local" value="'+localInput(r.req_start||r.start_at)+'" max="'+localInput(new Date().toISOString())+'"><button class="b" onclick="doStart()">'+(a?'Save':'Send to Josh')+'</button>');}
@@ -288,7 +298,7 @@ function teamReqs(){var w=reqs('pending').slice().reverse();if(!w.length)return 
 function whatForm(){if(blocked())return;var r=running(S.me.id);if(!r)return;if($('rn'))r.note=$('rn').value;
   PICK={for_who:r.for_who,act:r.activity_id,proj:r.project_id||'',note:''};window.EF={id:r.id,pid:S.me.id};
   sheet('<h3>Change job</h3><div class="mut sm">Fixes what you\'re clocked in on since '+tm(r.start_at)+'. Starting something different now? Use Switch instead.</div><div id="ef_pick">'+pickerHtml(S.me)+'</div><label>Note</label><textarea id="ef_n">'+esc(r.note||'')+'</textarea><button class="b" onclick="saveWhat()">Save</button>');pickFix();}
-function saveWhat(){if(!PICK.act)return alert('Pick what you\'re doing');var n=$('ef_n').value;if($('rn'))$('rn').value=n;act2('set_what',{p_id:EF.id,p_for:PICK.for_who,p_act:PICK.act,p_proj:PICK.proj||null,p_note:n},'Saved').then(closeSheet).catch(function(){});}
+function saveWhat(){var n=$('ef_n').value;if(pickBad(n))return;if($('rn'))$('rn').value=n;act2('set_what',{p_id:EF.id,p_for:PICK.for_who,p_act:PICK.act,p_proj:PICK.proj||null,p_note:n},'Saved').then(closeSheet).catch(function(){});}
 function entryRow(e,opts){
   opts=opts||{};var paid=e.paid_at?'<span class="pill gray">paid</span>':'';
   var rb=owes(e.for_who)?(e.reimbursed_at?' <span class="pill gray">paid back</span>':''):'';
@@ -340,6 +350,7 @@ function pickFix(){var w=$('ef_pick');if(!w)return;var bs=w.querySelectorAll('bu
 function pickEF(k,v){PICK[k]=v;if(k==='act')PICK.proj='';$('ef_pick').innerHTML=pickerHtml(person(EF.pid));pickFix();}
 function saveEntry(){
   var s=$('ef_s').value,e=$('ef_e').value;if(!s||!e)return alert('Fill in the start and end');
+  if(pickBad($('ef_n').value))return;
   var p=$('ef_p')?$('ef_p').value:EF.pid;
   act2('save_entry',{e:{id:EF.id,person_id:p,start_at:new Date(s).toISOString(),end_at:new Date(e).toISOString(),for_who:PICK.for_who,activity_id:PICK.act,project_id:PICK.proj||'',note:$('ef_n').value,why:$('ef_w')?$('ef_w').value:''}},'Saved').then(closeSheet).catch(function(){});
 }
