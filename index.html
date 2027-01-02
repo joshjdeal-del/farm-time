@@ -67,6 +67,7 @@ button{font:inherit;cursor:pointer}
 #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#1c241b;color:#fff;padding:10px 16px;border-radius:99px;font-size:14px;display:none;z-index:30}
 .card.col>h2{cursor:pointer;margin-bottom:0;user-select:none;-webkit-user-select:none}.card.col.open>h2{margin-bottom:10px}.card.col:not(.open)>*:not(h2){display:none!important}.chv{display:inline-block;width:16px;font-style:normal}
 a{color:var(--blue)}
+@media (max-width:480px){.grid2.gt{grid-template-columns:1fr;gap:0}}
 @media (max-width:380px){.big{font-size:34px}.chips button{padding:9px 11px;font-size:14px}}
 </style>
 </head>
@@ -77,7 +78,7 @@ a{color:var(--blue)}
 <div id="sheet" onclick="if(event.target===this)closeSheet()"><div id="sheetIn"></div></div>
 <div id="toast"></div>
 <script>
-var VERSION = 13;
+var VERSION = 14;
 var SB = 'https://cuscnpootgbzpawlbwgt.supabase.co';
 var KEY = 'sb_publishable_yYrOUI2OBp_Bn-AjIYZivA_AuBH9PtD';
 var TOKEN = '', S = null, TAB = 'clock', PREVIEW = null, BUSY = false, TICK = null;
@@ -159,14 +160,14 @@ function boot(){refresh().then(function(){clearInterval(TICK);TICK=setInterval(t
 function refresh(){return rpc('state',{p_token:TOKEN}).then(function(r){S=r;render();});}
 function tick(){if(!S||$('sheet').style.display==='flex')return;if(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;render();}
 function act2(fn,args,okMsg){if(BUSY)return Promise.resolve();BUSY=true;args.p_token=TOKEN;
-  return rpc(fn,args).then(function(){BUSY=false;if(okMsg)toast(okMsg);return refresh();}).catch(function(e){BUSY=false;if(e.message!=='Signed out')alert(e.message);throw e;});}
+  return rpc(fn,args).then(function(x){BUSY=false;if(okMsg)toast(x&&x.asked?'Sent to Josh to approve':okMsg);return refresh();}).catch(function(e){BUSY=false;if(e.message!=='Signed out')alert(e.message);throw e;});}
 function render(){
   if(!S)return;
   var me=viewer();
   $('who').innerHTML='<span class="sm" style="opacity:.85;margin-right:8px">'+esc(S.me.name)+'</span><button onclick="signOut()">Sign out</button>';
   var h='';
   if(PREVIEW)h+='<div class="banner"><span>Showing what <b>'+esc(me.name)+'</b> sees. Nothing can be changed here.</span><button class="s" onclick="PREVIEW=null;TAB=\'people\';render()">Back</button></div>';
-  else h+='<div class="tabs">'+(admin()?[['clock','My clock'],['board','Farm Board'],['team','Team'],['hours','Hours'],['people','People'],['setup','Setup']]:[['clock','Time'],['board','Farm Board']]).filter(function(t){return t[0]!=='board'||S.settings.board_url;}).map(function(t){return '<button class="'+(TAB===t[0]?'on':'')+'" onclick="go(\''+t[0]+'\')">'+t[1]+'</button>';}).join('')+'</div>';
+  else h+='<div class="tabs">'+(admin()?[['clock','My clock'],['board','Farm Board'],['team','Team'],['hours','Hours'],['people','People'],['setup','Setup']]:[['clock','Time'],['board','Farm Board']]).filter(function(t){return t[0]!=='board'||S.settings.board_url;}).map(function(t){return '<button class="'+(TAB===t[0]?'on':'')+'" onclick="go(\''+t[0]+'\')">'+t[1]+(t[0]==='team'&&waiting()?' <span class="pill amb">'+waiting()+'</span>':'')+'</button>';}).join('')+'</div>';
   if(!PREVIEW&&TAB==='board'&&S.settings.board_url)h+='';
   else if(PREVIEW||!admin()||TAB==='clock')h+=vClock(me);
   else if(TAB==='team')h+=vTeam();
@@ -225,13 +226,13 @@ function pick(k,v){var n=$('pn');if(n)PICK.note=n.value;PICK[k]=v;if(k==='act')P
 function vClock(p){
   var r=running(p.id),h='';
   if(r){
-    h+='<div class="card"><h2>On the clock '+forPill(r.for_who)+'</h2><div class="big">'+hm(hrs(r))+'</div><div style="margin:2px 0 4px"><b>'+esc(what(r))+'</b></div><div class="mut sm">Since '+tm(r.start_at)+(ymd(r.start_at)!==today()?' '+dlbl(ymd(r.start_at)):'')+' · location '+gps(r.in_lat,r.in_lng)+(PREVIEW?'':' · <a href="#" onclick="startForm();return false">'+(admin()?'Change start':'Ask to change start')+'</a>')+'</div>'+(r.req_start?'<div class="sm" style="margin-top:4px"><span class="pill amb">waiting for Josh</span> Asked to change the start to '+tm(r.req_start)+(ymd(r.req_start)!==today()?' '+dlbl(ymd(r.req_start)):'')+(PREVIEW?'':' · <a href="#" onclick="startCancel(\''+r.id+'\');return false">Cancel</a>')+'</div>':'')+
+    h+='<div class="card"><h2>On the clock '+forPill(r.for_who)+'</h2><div class="big">'+hm(hrs(r))+'</div><div style="margin:2px 0 4px"><b>'+esc(what(r))+'</b></div><div class="mut sm">Since '+tm(r.start_at)+(ymd(r.start_at)!==today()?' '+dlbl(ymd(r.start_at)):'')+' · location '+gps(r.in_lat,r.in_lng)+(PREVIEW?'':' · <a href="#" onclick="startForm();return false">'+(admin()?'Change start':'Ask to change start')+'</a> · <a href="#" onclick="whatForm();return false">Change job</a>')+'</div>'+(r.req_start?'<div class="sm" style="margin-top:4px"><span class="pill amb">waiting for Josh</span> Asked to change the start to '+tm(r.req_start)+(ymd(r.req_start)!==today()?' '+dlbl(ymd(r.req_start)):'')+(PREVIEW?'':' · <a href="#" onclick="startCancel(\''+r.id+'\');return false">Cancel</a>')+'</div>':'')+
       '<label>Note</label><textarea id="rn" placeholder="What you\'re working on" onblur="saveNote(\''+r.id+'\')">'+esc(r.note||'')+'</textarea>'+
       '<div class="grid2"><button class="b alt" onclick="switchForm()">Switch task</button><button class="b red" onclick="outForm()">Clock out</button></div></div>';
   }else{
     h+='<div class="card"><h2>Clock in</h2>'+pickerHtml(p)+'<label>Note (optional)</label><textarea id="pn" placeholder="What you\'re working on">'+esc(PICK.note)+'</textarea><button class="b" onclick="clockIn()">Clock in</button><div class="mut sm" style="margin-top:8px">Your location is saved each time you clock in, switch or clock out.</div></div>';
   }
-  h+=weekCard(p)+myHours(p)+stubsCard(p);
+  h+=myReqs(p)+weekCard(p)+myHours(p)+stubsCard(p);
   return h;
 }
 var NOTEP=Promise.resolve();
@@ -265,10 +266,33 @@ function weekCard(p){
     (da||ya?'<div class="sm mut">'+(da?'Deal Ag '+f2(da)+' h':'')+(da&&ya?' · ':'')+(ya?'Yield Advantage '+f2(ya)+' h':'')+'</div>':'')+
     '<div class="bars">'+days.map(function(x){var hh=Math.round(60*x.h/mx);return '<div><i style="height:'+hh+'px'+(x.a&&x.a>=x.h/2?';background:var(--amb)':'')+'"></i>'+['S','M','T','W','T','F','S'][new Date(x.d+'T12:00:00').getDay()]+'<br><b style="color:var(--ink)">'+(x.h?f2(x.h):'')+'</b></div>';}).join('')+'</div></div>';
 }
+/* ---------- changes that wait for an owner ---------- */
+function reqs(st,pid){return (S.reqs||[]).filter(function(q){return (!st||q.status===st)&&(!pid||q.person_id===pid);});}
+function waiting(){return reqs('pending').length+S.entries.filter(function(e){return e.req_start;}).length;}
+function reqFor(id){return reqs('pending').filter(function(q){return q.entry_id===id;})[0];}
+function span(a,b){return dlbl(ymd(a))+' '+tm(a)+' – '+(b?(ymd(b)!==ymd(a)?dlbl(ymd(b))+' ':'')+tm(b):'now');}
+function reqLine(q){var e=S.entries.filter(function(x){return x.id===q.entry_id;})[0];
+  if(q.kind==='add')return 'Add time: <b>'+span(q.start_at,q.end_at)+'</b> · '+f2(hrs(q))+' h<div class="sm">'+esc(what(q))+' '+forPill(q.for_who)+(q.note?' · '+esc(q.note):'')+'</div>';
+  if(q.kind==='delete')return 'Delete: <b>'+(e?span(e.start_at,e.end_at)+'</b> · '+f2(hrs(e))+' h':'entry is gone</b>')+(e?'<div class="sm">'+esc(what(e))+'</div>':'');
+  if(q.status!=='pending'||!e)return 'Time change to <b>'+span(q.start_at,q.end_at)+'</b>';
+  return span(e.start_at,e.end_at)+' <b>→ '+(ymd(q.start_at)===ymd(e.start_at)?span(q.start_at,q.end_at).replace(dlbl(ymd(q.start_at))+' ',''):span(q.start_at,q.end_at))+'</b><div class="sm">'+f2(hrs(e))+' h → <b>'+f2(hrs(q))+' h</b> · '+esc(what(e))+'</div>';}
+function myReqs(p){var w=reqs('pending',p.id),d=reqs('',p.id).filter(function(q){return q.status!=='pending'&&new Date(q.decided_at)>new Date(Date.now()-7*864e5);}).slice(0,5);
+  if(!w.length&&!d.length)return '';
+  return '<div class="card"><h2>Changes I asked for'+(w.length?' <span class="pill amb">'+w.length+' waiting</span>':'')+'</h2>'+w.map(function(q){return '<div class="row"><div class="f">'+reqLine(q)+(q.why?'<div class="mut sm">“'+esc(q.why)+'”</div>':'')+'</div>'+(PREVIEW?'':'<button class="s" onclick="reqCancel(\''+q.id+'\')">Cancel</button>')+'</div>';}).join('')+
+    d.map(function(q){return '<div class="row"><div class="f">'+reqLine(q)+'</div><span class="pill '+(q.status==='approved'?'':'red')+'">'+q.status+'</span></div>';}).join('')+'</div>';}
+function reqCancel(id){if(blocked())return;act2('req_cancel',{p_id:id},'Request cancelled').catch(function(){});}
+function reqDecide(id,ok){if(!ok&&!confirm('Deny this change?'))return;act2('req_decide',{p_id:id,p_ok:ok},ok?'Approved':'Denied').catch(function(){});}
+function teamReqs(){var w=reqs('pending').slice().reverse();if(!w.length)return '';
+  return '<div class="card"><h2>Time changes to approve <span class="pill amb">'+w.length+'</span></h2>'+w.map(function(q){return '<div class="row"><div class="f"><b>'+esc(person(q.person_id).name)+'</b><div>'+reqLine(q)+'</div>'+(q.why?'<div class="sm">“'+esc(q.why)+'”</div>':'')+'<div class="mut sm">Asked '+dlbl(ymd(q.created_at))+' '+tm(q.created_at)+'</div><div class="grid2" style="margin-top:6px"><button class="s" onclick="reqDecide(\''+q.id+'\',true)">Approve</button><button class="s" onclick="reqDecide(\''+q.id+'\',false)">Deny</button></div></div></div>';}).join('')+'</div>';}
+/* Change the job or note on the stretch that's running; no approval needed. */
+function whatForm(){if(blocked())return;var r=running(S.me.id);if(!r)return;if($('rn'))r.note=$('rn').value;
+  PICK={for_who:r.for_who,act:r.activity_id,proj:r.project_id||'',note:''};window.EF={id:r.id,pid:S.me.id};
+  sheet('<h3>Change job</h3><div class="mut sm">Fixes what you\'re clocked in on since '+tm(r.start_at)+'. Starting something different now? Use Switch instead.</div><div id="ef_pick">'+pickerHtml(S.me)+'</div><label>Note</label><textarea id="ef_n">'+esc(r.note||'')+'</textarea><button class="b" onclick="saveWhat()">Save</button>');pickFix();}
+function saveWhat(){if(!PICK.act)return alert('Pick what you\'re doing');var n=$('ef_n').value;if($('rn'))$('rn').value=n;act2('set_what',{p_id:EF.id,p_for:PICK.for_who,p_act:PICK.act,p_proj:PICK.proj||null,p_note:n},'Saved').then(closeSheet).catch(function(){});}
 function entryRow(e,opts){
   opts=opts||{};var paid=e.paid_at?'<span class="pill gray">paid</span>':'';
   var rb=owes(e.for_who)?(e.reimbursed_at?' <span class="pill gray">paid back</span>':''):'';
-  return '<div class="row'+(opts.tap?' tap':'')+'"'+(opts.tap?' onclick="'+opts.tap+'"':'')+'>'+(opts.chk||'')+'<div class="f"><div><b>'+esc(what(e))+'</b> '+forPill(e.for_who)+' '+paid+rb+(e.source==='manual'?' <span class="pill gray">added by hand</span>':'')+(e.ya_job?' <span class="pill">YA: '+esc(e.ya_job)+'</span>':'')+'</div>'+
+  return '<div class="row'+(opts.tap?' tap':'')+'"'+(opts.tap?' onclick="'+opts.tap+'"':'')+'>'+(opts.chk||'')+'<div class="f"><div><b>'+esc(what(e))+'</b> '+forPill(e.for_who)+' '+paid+rb+(e.source==='manual'?' <span class="pill gray">added by hand</span>':'')+(e.ya_job?' <span class="pill">YA: '+esc(e.ya_job)+'</span>':'')+(reqFor(e.id)?' <span class="pill amb">waiting for Josh</span>':'')+'</div>'+
     '<div class="mut sm">'+(opts.name?esc(person(e.person_id).name)+' · ':'')+tm(e.start_at)+' – '+(e.end_at?tm(e.end_at):'now')+(opts.gps?' · in '+gps(e.in_lat,e.in_lng)+(e.end_at?' · out '+gps(e.out_lat,e.out_lng):''):'')+'</div>'+
     (e.note?'<div class="sm">'+esc(e.note)+'</div>':'')+'</div><div class="n">'+f2(hrs(e))+'</div></div>';
 }
@@ -281,21 +305,21 @@ function myHours(p){
       h+='<div class="sm" style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:10px;padding:5px 8px;background:var(--g2);border-radius:8px"><b>'+dlong(d)+'</b><span>'+(dn>1?'<span class="mut">'+dn+' entries · </span>':'')+(run?'<span class="mut">so far </span>':'')+'<b>'+f2(dt)+' h</b></span></div>';}
     h+=entryRow(e,{tap:PREVIEW?'':'entryForm(\''+e.id+'\')'});});
   return '<div class="card" data-k="'+(PREVIEW?'pv':'me')+'-hours"><h2>My hours <button class="s" onclick="entryForm(\'\')">+ Add time</button></h2>'+(h||'<div class="mut">No time yet</div>')+
-    (es.length>150?'<div class="mut sm" style="margin-top:8px">Showing the latest 150 entries.</div>':'')+'<div class="mut sm" style="margin-top:10px">Tap an entry to fix it. Changes are noted for Josh. Paid time can only be changed by Josh.</div></div>';
+    (es.length>150?'<div class="mut sm" style="margin-top:8px">Showing the latest 150 entries.</div>':'')+'<div class="mut sm" style="margin-top:10px">'+(p.role==='admin'?'Tap an entry to fix it.':'Tap an entry to fix it. The job and notes save right away. Time changes go to Josh to approve.')+' Paid time can only be changed by Josh.</div></div>';
 }
 function entryForm(id,forPerson){
   if(blocked())return;
   var e=id?S.entries.filter(function(x){return x.id===id;})[0]:null,pid=e?e.person_id:(forPerson||S.me.id),p=person(pid);
   if(e&&!admin()&&(e.paid_at||e.reimbursed_at))return alert('That time is already paid. Ask Josh to change it.');
-  var now=new Date(),st=e?e.start_at:new Date(now.getTime()-36e5).toISOString(),en=e?e.end_at:now.toISOString();
+  var ad=admin(),q=e?reqFor(e.id):null,now=new Date(),st=q&&q.kind==='time'?q.start_at:e?e.start_at:new Date(now.getTime()-36e5).toISOString(),en=q&&q.kind==='time'?q.end_at:e?e.end_at:now.toISOString();
   PICK={for_who:e?e.for_who:'ideal',act:e?e.activity_id:'',proj:e?(e.project_id||''):'',note:''};
   window.EF={id:id||'',pid:pid};
-  sheet('<h3>'+(e?'Fix time':'Add time')+(pid!==S.me.id?' for '+esc(p.name):'')+'</h3>'+
+  sheet('<h3>'+(e?'Fix time':'Add time')+(pid!==S.me.id?' for '+esc(p.name):'')+'</h3>'+(ad?'':'<div class="mut sm">'+(e?'The job and note save right away. If you change the start or end, Josh has to approve it.':'Josh has to approve added time before it counts.')+'</div>')+(q?'<div class="sm" style="margin-top:6px"><span class="pill amb">'+(ad?'waiting for you':'waiting for Josh')+'</span> '+reqLine(q)+'</div>':'')+
     (admin()&&!e&&!forPerson?'<label>Person</label><select id="ef_p" onchange="EF.pid=this.value">'+S.people.filter(function(x){return x.active;}).map(function(x){return '<option value="'+x.id+'"'+(x.id===pid?' selected':'')+'>'+esc(x.name)+'</option>';}).join('')+'</select>':'')+
-    '<div class="grid2"><div><label>Start</label><input id="ef_s" type="datetime-local" value="'+localInput(st)+'"></div><div><label>End</label><input id="ef_e" type="datetime-local" value="'+localInput(en)+'"></div></div>'+
-    '<div id="ef_pick">'+pickerHtml(p)+'</div><label>Note</label><textarea id="ef_n">'+esc(e?e.note||'':'')+'</textarea>'+yaBlock(e)+
+    '<div class="grid2 gt"><div><label>Start</label><input id="ef_s" type="datetime-local" value="'+localInput(st)+'"></div><div><label>End</label><input id="ef_e" type="datetime-local" value="'+localInput(en)+'"></div></div>'+
+    '<div id="ef_pick">'+pickerHtml(p)+'</div><label>Note</label><textarea id="ef_n">'+esc(e?e.note||'':'')+'</textarea>'+(ad?'':'<label>Why the time is changing (Josh sees this)</label><input id="ef_w" value="'+esc(q&&q.why||'')+'" placeholder="Forgot to clock out">')+yaBlock(e)+
     (e&&e.source==='clock'?'<div class="mut sm">Clocked in '+gps(e.in_lat,e.in_lng)+' · out '+gps(e.out_lat,e.out_lng)+'</div>':'')+
-    '<button class="b" onclick="saveEntry()">Save</button>'+reopenBtn(e)+(e?'<button class="b ghost" style="color:var(--red)" onclick="delEntry(\''+e.id+'\')">Delete this entry</button>':''));
+    '<button class="b" onclick="saveEntry()">'+(ad||e?'Save':'Send to Josh')+'</button>'+reopenBtn(e)+(e?'<button class="b ghost" style="color:var(--red)" onclick="delEntry(\''+e.id+'\')">'+(ad?'Delete this entry':'Ask to delete this entry')+'</button>':''));
   pickFix();
 }
 function yaBlock(e){if(!e||!admin()||e.person_id!==S.me.id)return '';
@@ -317,7 +341,7 @@ function pickEF(k,v){PICK[k]=v;if(k==='act')PICK.proj='';$('ef_pick').innerHTML=
 function saveEntry(){
   var s=$('ef_s').value,e=$('ef_e').value;if(!s||!e)return alert('Fill in the start and end');
   var p=$('ef_p')?$('ef_p').value:EF.pid;
-  act2('save_entry',{e:{id:EF.id,person_id:p,start_at:new Date(s).toISOString(),end_at:new Date(e).toISOString(),for_who:PICK.for_who,activity_id:PICK.act,project_id:PICK.proj||'',note:$('ef_n').value}},'Saved').then(closeSheet).catch(function(){});
+  act2('save_entry',{e:{id:EF.id,person_id:p,start_at:new Date(s).toISOString(),end_at:new Date(e).toISOString(),for_who:PICK.for_who,activity_id:PICK.act,project_id:PICK.proj||'',note:$('ef_n').value,why:$('ef_w')?$('ef_w').value:''}},'Saved').then(closeSheet).catch(function(){});
 }
 /* Undo a clock-out (admins): only the person's latest entry, nothing running, not paid. The database checks the same. */
 function canReopen(e){if(!e||!e.end_at||!admin()||PREVIEW||e.paid_at||e.reimbursed_at)return false;if(running(e.person_id))return false;
@@ -328,7 +352,7 @@ function reopenEntry(id){var e=S.entries.filter(function(x){return x.id===id;})[
   var who=e.person_id===S.me.id?'You go':person(e.person_id).name+' goes';
   if(!confirm(who+' back on the clock from '+tm(e.start_at)+', still going. The '+tm(e.end_at)+' clock-out is removed.'+(e.ya_job_id?' It also comes off the YA Hub job.':'')))return;
   act2('reopen_entry',{p_id:id},'Back on the clock').then(closeSheet).catch(function(){});}
-function delEntry(id){if(!confirm('Delete this entry?'))return;act2('delete_entry',{p_id:id},'Deleted').then(closeSheet).catch(function(){});}
+function delEntry(id){if(!confirm(admin()?'Delete this entry?':'Ask Josh to delete this entry?'))return;act2('delete_entry',{p_id:id},'Deleted').then(closeSheet).catch(function(){});}
 
 function stubsCard(p){
   var ss=S.stubs.filter(function(s){return s.person_id===p.id&&(!s.chk||s.chk.released_at);});
@@ -373,7 +397,7 @@ function payDone(end){act2('set_setting',{p_key:'payroll_done',p_value:{end:end}
 
 /* ---------- team (owner) ---------- */
 function vTeam(){
-  var h=payCard(),on=S.entries.filter(function(e){return !e.end_at;});
+  var h=teamReqs()+payCard(),on=S.entries.filter(function(e){return !e.end_at;});
   h+='<div class="card"><h2>Right now <span class="pill">'+on.length+' on the clock</span></h2>'+(on.length?on.map(function(e){return '<div class="row"><div class="f"><b>'+esc(person(e.person_id).name)+'</b> '+forPill(e.for_who)+'<div class="sm">'+esc(what(e))+'</div><div class="mut sm">Since '+tm(e.start_at)+' · '+gps(e.in_lat,e.in_lng,e.in_acc)+'</div>'+(e.note?'<div class="sm">'+esc(e.note)+'</div>':'')+'</div><div class="n">'+hm(hrs(e))+'</div></div>';}).join(''):'<div class="mut">Nobody is clocked in</div>')+'</div>';
   var rq=S.entries.filter(function(e){return e.req_start;});
   if(rq.length)h+='<div class="card"><h2>Start time changes to approve <span class="pill amb">'+rq.length+'</span></h2>'+rq.map(function(e){return '<div class="row"><div class="f"><b>'+esc(person(e.person_id).name)+'</b> · '+esc(what(e))+'<div class="sm">Start '+dlbl(ymd(e.start_at))+' '+tm(e.start_at)+' <b>→</b> '+(ymd(e.req_start)!==ymd(e.start_at)?dlbl(ymd(e.req_start))+' ':'')+tm(e.req_start)+(e.end_at?' · now clocked out '+tm(e.end_at):' · still on the clock')+'</div><div class="mut sm">Asked '+dlbl(ymd(e.req_at))+' '+tm(e.req_at)+'. If it runs into their last entry, that entry\'s end moves back to match.</div>'+
