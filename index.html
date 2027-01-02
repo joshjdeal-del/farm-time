@@ -78,7 +78,7 @@ a{color:var(--blue)}
 <div id="sheet" onclick="if(event.target===this)closeSheet()"><div id="sheetIn"></div></div>
 <div id="toast"></div>
 <script>
-var VERSION = 15;
+var VERSION = 16;
 var SB = 'https://cuscnpootgbzpawlbwgt.supabase.co';
 var KEY = 'sb_publishable_yYrOUI2OBp_Bn-AjIYZivA_AuBH9PtD';
 var TOKEN = '', S = null, TAB = 'clock', PREVIEW = null, BUSY = false, TICK = null;
@@ -187,12 +187,12 @@ function board(){
   window.scrollTo(0,0);var t=$('app').querySelector('.tabs');b.style.top=(t?Math.round(t.getBoundingClientRect().bottom+4):100)+'px';b.style.display='block';
 }
 window.addEventListener('resize',function(){if(S)board();});
-/* The Farm Board asks for this person's code; it is typed once and kept on this device only. */
+/* The Farm Board asks for this person's code; it is typed once, then kept with their sign-in so every device they sign in on goes straight in. */
 window.addEventListener('message',function(ev){
   var d=ev.data;if(!S||!BOARDME||!$('board').firstChild||!d||typeof d!=='object'||!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(ev.origin))return;
   var k='ftBoard:'+BOARDME;
-  if(d.idfAsk){var c=load(k);if(c)ev.source.postMessage({idfCode:c},ev.origin);}
-  else if(typeof d.idfSave==='string')store(k,/^\d{4}$/.test(d.idfSave)?d.idfSave:null);
+  if(d.idfAsk){var c=S.me.board_code||load(k);if(c)ev.source.postMessage({idfCode:c},ev.origin);}
+  else if(typeof d.idfSave==='string'){var v=/^\d{4}$/.test(d.idfSave)?d.idfSave:null;store(k,v);if(v!==(S.me.board_code||null)){S.me.board_code=v;rpc('board_code_save',{p_token:TOKEN,p_code:v}).catch(function(){});}}
 });
 function go(t){TAB=t;window.scrollTo(0,0);render();}
 function collapse(){
