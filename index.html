@@ -64,7 +64,13 @@ button{font:inherit;cursor:pointer}
 .sxw{position:sticky;top:0;height:0;z-index:6;text-align:right}.sx{width:38px;height:38px;border-radius:19px;border:1px solid #cfd6cc;background:#fff;color:#333;font-size:17px;padding:0;margin:-6px -6px 0 0;box-shadow:0 1px 4px rgba(0,0,0,.15)}
 #board{position:fixed;left:0;right:0;bottom:0;background:var(--bg);display:none;z-index:4}
 #board iframe{width:100%;height:100%;border:0;display:block}
-#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#1c241b;color:#fff;padding:10px 16px;border-radius:99px;font-size:14px;display:none;z-index:30}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:12;display:none;background:#fff;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+#nav button{flex:1 1 0;min-width:0;border:0;background:transparent;border-radius:10px;padding:5px 0 6px;font-size:12px;font-weight:600;color:var(--mut);position:relative;white-space:nowrap}
+#nav button i{display:block;font-style:normal;font-size:20px;line-height:1.25}
+#nav button.on{background:var(--g2);color:var(--g)}
+#nav .pill{position:absolute;top:2px;left:55%}
+body.in{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1c241b;color:#fff;padding:10px 16px;border-radius:99px;font-size:14px;display:none;z-index:30}
 .card.col>h2{cursor:pointer;margin-bottom:0;user-select:none;-webkit-user-select:none}.card.col.open>h2{margin-bottom:10px}.card.col:not(.open)>*:not(h2){display:none!important}.chv{display:inline-block;width:16px;font-style:normal}
 a{color:var(--blue)}
 @media (max-width:480px){.grid2.gt{grid-template-columns:1fr;gap:0}}
@@ -75,10 +81,11 @@ a{color:var(--blue)}
 <header><b id="title">Ideal Farms Time</b><span id="who"></span></header>
 <main id="app"><div class="card mut" style="text-align:center">Loading…</div></main>
 <div id="board"></div>
+<nav id="nav"></nav>
 <div id="sheet" onclick="if(event.target===this)closeSheet()"><div id="sheetIn"></div></div>
 <div id="toast"></div>
 <script>
-var VERSION = 17;
+var VERSION = 18;
 var SB = 'https://cuscnpootgbzpawlbwgt.supabase.co';
 var KEY = 'sb_publishable_yYrOUI2OBp_Bn-AjIYZivA_AuBH9PtD';
 var TOKEN = '', S = null, TAB = 'clock', PREVIEW = null, BUSY = false, TICK = null;
@@ -152,7 +159,7 @@ function authForgot(){rpc('auth_send_code',{p_email:AUTH.email}).then(function(r
 function authSet(){var c=($('ac').value||'').replace(/\D/g,''),a=$('an').value,b=$('an2').value;
   if(c.length!==6)return authErr('Enter the 6-digit code from the email');if(a.length<8)return authErr('Use at least 8 characters for the password');if(a!==b)return authErr('The two passwords don\'t match');
   rpc('auth_set_password',{p_email:AUTH.email,p_code:c,p_password:a}).then(function(r){if(r.ok)return authIn(r);authErr(r.why);}).catch(function(x){authErr(x.message);});}
-function signOut(silent){var t=TOKEN;TOKEN='';S=null;PREVIEW=null;store('ftToken',null);clearInterval(TICK);board();
+function signOut(silent){var t=TOKEN;TOKEN='';S=null;PREVIEW=null;store('ftToken',null);clearInterval(TICK);board();nav();
   if(t&&!silent)rpc('logout',{p_token:t}).catch(function(){});closeSheet();AUTH.step=AUTH.email?'password':'email';signinView(silent?'Signed out. Sign in again.':'');}
 
 /* ---------- load & render ---------- */
@@ -167,7 +174,7 @@ function render(){
   $('who').innerHTML=(admin()?'<button style="margin-right:8px" onclick="crewView()">'+(PREVIEW?'My view':'Crew view')+'</button>':'<span class="sm" style="opacity:.85;margin-right:8px">'+esc(S.me.name)+'</span>')+'<button onclick="signOut()">Sign out</button>';
   var h='';
   if(PREVIEW)h+='<div class="banner" style="align-items:center"><span>'+(TAB==='board'?'The crew\'s Farm Board tab, under <b>your</b> login. Changes here are real.':'What the crew sees. Nothing can be changed here.')+'</span>'+(TAB==='board'?'':'<select style="width:auto;margin:0" aria-label="Whose view" onchange="PREVIEW=this.value;store(\'ftCrew\',PREVIEW);render()">'+crew().concat(crew().indexOf(me)<0?[me]:[]).map(function(x){return '<option value="'+x.id+'"'+(x.id===me.id?' selected':'')+'>'+esc(x.name)+'</option>';}).join('')+'</select>')+'</div>';
-  h+='<div class="tabs">'+(admin()&&!PREVIEW?[['clock','My clock'],['board','Farm Board'],['team','Team'],['hours','Hours'],['people','People'],['setup','Setup']]:[['clock','Time'],['board','Farm Board']]).filter(function(t){return t[0]!=='board'||S.settings.board_url;}).map(function(t){return '<button class="'+(TAB===t[0]||(PREVIEW&&t[0]==='clock'&&TAB!=='board')?'on':'')+'" onclick="go(\''+t[0]+'\')">'+t[1]+(t[0]==='team'&&waiting()?' <span class="pill amb">'+waiting()+'</span>':'')+'</button>';}).join('')+'</div>';
+  nav();
   if(TAB==='board'&&S.settings.board_url)h+='';
   else if(PREVIEW||!admin()||TAB==='clock')h+=vClock(me);
   else if(TAB==='team')h+=vTeam();
@@ -184,7 +191,7 @@ function board(){
   document.body.style.overflow=on?'hidden':'';
   if(!on){b.style.display='none';return;}
   if(!b.firstChild){var f=document.createElement('iframe');f.src=S.settings.board_url;f.title='Farm Board';f.allow='camera; microphone; clipboard-write; geolocation';b.appendChild(f);}
-  window.scrollTo(0,0);var t=$('app').querySelector('.tabs');b.style.top=(t?Math.round(t.getBoundingClientRect().bottom+4):100)+'px';b.style.display='block';
+  window.scrollTo(0,0);var hd=document.querySelector('header'),bn=PREVIEW&&$('app').querySelector('.banner');b.style.top=(bn?bn.offsetTop+bn.offsetHeight+6:hd.offsetHeight)+'px';b.style.bottom=$('nav').offsetHeight+'px';b.style.display='block';
 }
 window.addEventListener('resize',function(){if(S)board();});
 /* The Farm Board asks for this person's code; it is typed once, then kept with their sign-in so every device they sign in on goes straight in. */
@@ -194,6 +201,13 @@ window.addEventListener('message',function(ev){
   if(d.idfAsk){var c=S.me.board_code||load(k);if(c)ev.source.postMessage({idfCode:c},ev.origin);}
   else if(typeof d.idfSave==='string'){var v=/^\d{4}$/.test(d.idfSave)?d.idfSave:null;store(k,v);if(v!==(S.me.board_code||null)){S.me.board_code=v;rpc('board_code_save',{p_token:TOKEN,p_code:v}).catch(function(){});}}
 });
+/* The bar at the bottom: always on screen, over the Farm Board too, so there's always a way back. */
+function nav(){
+  var n=$('nav');document.body.classList.toggle('in',!!S);if(!S){n.style.display='none';return;}
+  var ts=admin()&&!PREVIEW?[['clock','🕒','My clock'],['board','🚜','Farm Board'],['team','👷','Team'],['hours','📋','Hours'],['people','👥','People'],['setup','⚙️','Setup']]:[['clock','🕒','Time'],['board','🚜','Farm Board']];
+  n.innerHTML=ts.filter(function(t){return t[0]!=='board'||S.settings.board_url;}).map(function(t){return '<button class="'+(TAB===t[0]||(PREVIEW&&t[0]==='clock'&&TAB!=='board')?'on':'')+'" onclick="go(\''+t[0]+'\')"><i>'+t[1]+'</i>'+t[2]+(t[0]==='team'&&waiting()?' <span class="pill amb">'+waiting()+'</span>':'')+'</button>';}).join('');
+  n.style.display='flex';
+}
 /* Owners: flip between their own view and what the crew sees. */
 function crew(){return S.people.filter(function(x){return x.role==='worker'&&x.active;});}
 function crewView(){
