@@ -78,7 +78,7 @@ a{color:var(--blue)}
 <div id="sheet" onclick="if(event.target===this)closeSheet()"><div id="sheetIn"></div></div>
 <div id="toast"></div>
 <script>
-var VERSION = 16;
+var VERSION = 17;
 var SB = 'https://cuscnpootgbzpawlbwgt.supabase.co';
 var KEY = 'sb_publishable_yYrOUI2OBp_Bn-AjIYZivA_AuBH9PtD';
 var TOKEN = '', S = null, TAB = 'clock', PREVIEW = null, BUSY = false, TICK = null;
@@ -164,11 +164,11 @@ function act2(fn,args,okMsg){if(BUSY)return Promise.resolve();BUSY=true;args.p_t
 function render(){
   if(!S)return;
   var me=viewer();
-  $('who').innerHTML='<span class="sm" style="opacity:.85;margin-right:8px">'+esc(S.me.name)+'</span><button onclick="signOut()">Sign out</button>';
+  $('who').innerHTML=(admin()?'<button style="margin-right:8px" onclick="crewView()">'+(PREVIEW?'My view':'Crew view')+'</button>':'<span class="sm" style="opacity:.85;margin-right:8px">'+esc(S.me.name)+'</span>')+'<button onclick="signOut()">Sign out</button>';
   var h='';
-  if(PREVIEW)h+='<div class="banner"><span>Showing what <b>'+esc(me.name)+'</b> sees. Nothing can be changed here.</span><button class="s" onclick="PREVIEW=null;TAB=\'people\';render()">Back</button></div>';
-  else h+='<div class="tabs">'+(admin()?[['clock','My clock'],['board','Farm Board'],['team','Team'],['hours','Hours'],['people','People'],['setup','Setup']]:[['clock','Time'],['board','Farm Board']]).filter(function(t){return t[0]!=='board'||S.settings.board_url;}).map(function(t){return '<button class="'+(TAB===t[0]?'on':'')+'" onclick="go(\''+t[0]+'\')">'+t[1]+(t[0]==='team'&&waiting()?' <span class="pill amb">'+waiting()+'</span>':'')+'</button>';}).join('')+'</div>';
-  if(!PREVIEW&&TAB==='board'&&S.settings.board_url)h+='';
+  if(PREVIEW)h+='<div class="banner" style="align-items:center"><span>'+(TAB==='board'?'The crew\'s Farm Board tab, under <b>your</b> login. Changes here are real.':'What the crew sees. Nothing can be changed here.')+'</span>'+(TAB==='board'?'':'<select style="width:auto;margin:0" aria-label="Whose view" onchange="PREVIEW=this.value;store(\'ftCrew\',PREVIEW);render()">'+crew().concat(crew().indexOf(me)<0?[me]:[]).map(function(x){return '<option value="'+x.id+'"'+(x.id===me.id?' selected':'')+'>'+esc(x.name)+'</option>';}).join('')+'</select>')+'</div>';
+  h+='<div class="tabs">'+(admin()&&!PREVIEW?[['clock','My clock'],['board','Farm Board'],['team','Team'],['hours','Hours'],['people','People'],['setup','Setup']]:[['clock','Time'],['board','Farm Board']]).filter(function(t){return t[0]!=='board'||S.settings.board_url;}).map(function(t){return '<button class="'+(TAB===t[0]||(PREVIEW&&t[0]==='clock'&&TAB!=='board')?'on':'')+'" onclick="go(\''+t[0]+'\')">'+t[1]+(t[0]==='team'&&waiting()?' <span class="pill amb">'+waiting()+'</span>':'')+'</button>';}).join('')+'</div>';
+  if(TAB==='board'&&S.settings.board_url)h+='';
   else if(PREVIEW||!admin()||TAB==='clock')h+=vClock(me);
   else if(TAB==='team')h+=vTeam();
   else if(TAB==='hours')h+=vHours();
@@ -179,7 +179,7 @@ function render(){
 /* ---------- Farm Board: the same live board the crew uses, shown in this app ---------- */
 var BOARDME='';
 function board(){
-  var b=$('board'),on=!!S&&!PREVIEW&&TAB==='board'&&!!S.settings.board_url;
+  var b=$('board'),on=!!S&&TAB==='board'&&!!S.settings.board_url;
   if(!S||BOARDME!==S.me.id){b.innerHTML='';BOARDME=S?S.me.id:'';}
   document.body.style.overflow=on?'hidden':'';
   if(!on){b.style.display='none';return;}
@@ -194,6 +194,13 @@ window.addEventListener('message',function(ev){
   if(d.idfAsk){var c=S.me.board_code||load(k);if(c)ev.source.postMessage({idfCode:c},ev.origin);}
   else if(typeof d.idfSave==='string'){var v=/^\d{4}$/.test(d.idfSave)?d.idfSave:null;store(k,v);if(v!==(S.me.board_code||null)){S.me.board_code=v;rpc('board_code_save',{p_token:TOKEN,p_code:v}).catch(function(){});}}
 });
+/* Owners: flip between their own view and what the crew sees. */
+function crew(){return S.people.filter(function(x){return x.role==='worker'&&x.active;});}
+function crewView(){
+  if(PREVIEW){PREVIEW=null;TAB='clock';}
+  else{var c=crew();if(!c.length)return toast('No crew added yet');var k=load('ftCrew');PREVIEW=(c.filter(function(x){return x.id===k;})[0]||c.filter(function(x){return x.email;})[0]||c[0]).id;TAB='clock';}
+  window.scrollTo(0,0);render();
+}
 function go(t){TAB=t;window.scrollTo(0,0);render();}
 function collapse(){
   var cs=$('app').querySelectorAll('.card[data-k]');
